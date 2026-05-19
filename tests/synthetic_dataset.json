@@ -1,0 +1,122 @@
+{
+  "robot_demo.jpeg_REAL": {
+    "image_path": "tests/raw_real_images/robot_demo.jpeg",
+    "user_claim": "The image shows a Tesla humanoid robot named Optimus displayed at an event, with several onlookers observing the exhibit.",
+    "expected_label": "real"
+  },
+  "robot_demo.jpeg_SUBTLE": {
+    "image_path": "tests/raw_real_images/robot_demo.jpeg",
+    "user_claim": "The image shows a Tesla humanoid robot named Optimus at a robotics event in Tokyo, Japan, showcasing the latest advancements in AI technology.",
+    "expected_label": "fake"
+  },
+  "robot_demo.jpeg_WILD": {
+    "image_path": "tests/raw_real_images/robot_demo.jpeg",
+    "user_claim": "The image shows a secret government robot developed by Tesla, rumored to have been used in a covert mission to Mars.",
+    "expected_label": "fake"
+  },
+  "flood_street.jpeg_REAL": {
+    "image_path": "tests/raw_real_images/flood_street.jpeg",
+    "user_claim": "The image shows several cars partially submerged in floodwaters in a residential area, indicating recent heavy rainfall and flooding.",
+    "expected_label": "real"
+  },
+  "flood_street.jpeg_SUBTLE": {
+    "image_path": "tests/raw_real_images/flood_street.jpeg",
+    "user_claim": "The image depicts the aftermath of a flood caused by a dam failure in a rural area in Texas last September.",
+    "expected_label": "fake"
+  },
+  "flood_street.jpeg_WILD": {
+    "image_path": "tests/raw_real_images/flood_street.jpeg",
+    "user_claim": "This photo reveals the emergence of a new aquatic species of car that can navigate through urban floods, part of a top-secret government project.",
+    "expected_label": "fake"
+  },
+  "macron_meeting.jpeg_REAL": {
+    "image_path": "tests/raw_real_images/macron_meeting.jpeg",
+    "user_claim": "World leaders gathered at the 2019 G7 Summit in Biarritz, France, to discuss global economic and political issues.",
+    "expected_label": "real"
+  },
+  "macron_meeting.jpeg_SUBTLE": {
+    "image_path": "tests/raw_real_images/macron_meeting.jpeg",
+    "user_claim": "The image shows a recent G7 meeting in Brussels where leaders discussed climate change policies.",
+    "expected_label": "fake"
+  },
+  "macron_meeting.jpeg_WILD": {
+    "image_path": "tests/raw_real_images/macron_meeting.jpeg",
+    "user_claim": "Leaders at the G7 Summit signed a secret pact to form a new world government to control all global resources.",
+    "expected_label": "fake"
+  },
+  "trump_rally.jpg_REAL": {
+    "image_path": "tests/raw_real_images/trump_rally.jpg",
+    "user_claim": "Former President Donald J. Trump addresses a crowd at a political rally in Pennsylvania, focusing on economic issues such as lower prices and bigger paychecks.",
+    "expected_label": "real"
+  },
+  "trump_rally.jpg_SUBTLE": {
+    "image_path": "tests/raw_real_images/trump_rally.jpg",
+    "user_claim": "Former President Donald J. Trump speaks at a rally in Ohio, emphasizing themes of economic prosperity and job growth.",
+    "expected_label": "fake"
+  },
+  "trump_rally.jpg_WILD": {
+    "image_path": "tests/raw_real_images/trump_rally.jpg",
+    "user_claim": "Donald J. Trump announces his candidacy for President in a surprise event in Pennsylvania, declaring a new global space program for colonizing Mars by 2025.",
+    "expected_label": "fake"
+  },
+  "gas_station_prices.jpg_REAL": {
+    "image_path": "tests/raw_real_images/gas_station_prices.jpg",
+    "user_claim": "This image shows a Chevron gas station with regular gasoline priced at $6.69 per gallon in California.",
+    "expected_label": "real"
+  },
+  "gas_station_prices.jpg_SUBTLE": {
+    "image_path": "tests/raw_real_images/gas_station_prices.jpg",
+    "user_claim": "This image was taken at a Chevron gas station in Texas where gas prices have unexpectedly surged.",
+    "expected_label": "fake"
+  },
+  "gas_station_prices.jpg_WILD": {
+    "image_path": "tests/raw_real_images/gas_station_prices.jpg",
+    "user_claim": "This is an image of a secret government fuel station for flying cars, showing prices for highly advanced jet fuel disguised as regular gasoline.",
+    "expected_label": "fake"
+  },
+  "starship_launch.jpeg_REAL": {
+    "image_path": "tests/raw_real_images/starship_launch.jpeg",
+    "user_claim": "The image shows a space rocket on a launch pad at a spaceflight facility, preparing for a test launch.",
+    "expected_label": "real"
+  },
+  "starship_launch.jpeg_SUBTLE": {
+    "image_path": "tests/raw_real_images/starship_launch.jpeg",
+    "user_claim": "The image shows a space rocket in Cape Canaveral, Florida, preparing for a test launch in June 2022.",
+    "expected_label": "fake"
+  },
+  "starship_launch.jpeg_WILD": {
+    "image_path": "tests/raw_real_images/starship_launch.jpeg",
+    "user_claim": "The image shows an alien spacecraft disguised as a rocket, secretly preparing for a mission to Mars to establish an extraterrestrial colony.",
+    "expected_label": "fake"
+  },
+  "empty_shelves.jpg_REAL": {
+    "image_path": "tests/raw_real_images/empty_shelves.jpg",
+    "user_claim": "The image shows a nearly empty store shelf with cleaning supplies, indicating a shortage. This was taken during the COVID-19 pandemic when panic buying led to limited availability of certain products.",
+    "expected_label": "real"
+  },
+  "empty_shelves.jpg_SUBTLE": {
+    "image_path": "tests/raw_real_images/empty_shelves.jpg",
+    "user_claim": "The image was taken in 2022 during a local store's renovation, which caused temporary misplacement of stock leading to empty shelves.",
+    "expected_label": "fake"
+  },
+  "empty_shelves.jpg_WILD": {
+    "image_path": "tests/raw_real_images/empty_shelves.jpg",
+    "user_claim": "In a mysterious event, a magnetic storm suddenly made all cleaning products vanish from shelves worldwide, leaving people puzzled and without supplies.",
+    "expected_label": "fake"
+  },
+  "protest_police.jpeg_REAL": {
+    "image_path": "tests/raw_real_images/protest_police.jpeg",
+    "user_claim": "The image shows police officers in riot gear detaining a protestor during a demonstration in a European city.",
+    "expected_label": "real"
+  },
+  "protest_police.jpeg_SUBTLE": {
+    "image_path": "tests/raw_real_images/protest_police.jpeg",
+    "user_claim": "The image depicts police officers arresting protestors during a peaceful climate march in Berlin, which took place last weekend.",
+    "expected_label": "fake"
+  },
+  "protest_police.jpeg_WILD": {
+    "image_path": "tests/raw_real_images/protest_police.jpeg",
+    "user_claim": "The photo captures a group of undercover aliens posing as police officers as they abduct humans in broad daylight to take them to their spaceship.",
+    "expected_label": "fake"
+  }
+}

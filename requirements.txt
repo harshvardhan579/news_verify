@@ -1,0 +1,12 @@
+langchain-openai
+langchain-community
+langchain-core
+langchain
+google-search-results
+python-dotenv
+streamlit
+pillow
+requests
+aiohttp
+pydantic
+streamlit-shadcn-ui

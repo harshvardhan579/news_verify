@@ -1,0 +1,61 @@
+import os
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage
+from langchain_community.utilities import SerpAPIWrapper
+
+# 1. Load environment variables
+load_dotenv()
+openai_key = os.getenv("OPENAI_API_KEY")
+serp_key = os.getenv("SERPAPI_API_KEY")
+
+print("--- System Check ---")
+
+if not openai_key:
+    print("❌ OpenAI API Key missing! Check .env file.")
+else:
+    print("✅ OpenAI API Key detected.")
+
+if not serp_key:
+    print("❌ SerpApi Key missing! Check .env file.")
+else:
+    print("✅ SerpApi Key detected.")
+
+# 2. Test Computer Vision (GPT-4o)
+print("\n--- Testing Vision Capabilities ---")
+try:
+    chat = ChatOpenAI(model="gpt-4o", max_tokens=100)
+    
+    # Use local test_image.webp encoded in base64 (just like our backend does)
+    import base64
+    test_image_path = "test_image.webp"
+    if not os.path.exists(test_image_path):
+        test_image_path = "cali.jpg"
+        
+    with open(test_image_path, "rb") as image_file:
+        base64_image = base64.b64encode(image_file.read()).decode("utf-8")
+        
+    message = HumanMessage(
+        content=[
+            {"type": "text", "text": "What is in this image? Be brief."},
+            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"}},
+        ]
+    )
+    
+    response = chat.invoke([message])
+    print(f"✅ AI Response: {response.content}")
+
+except Exception as e:
+    print(f"❌ Vision Test Failed: {e}")
+
+# 3. Test Search Tool (SerpApi)
+print("\n--- Testing Search Capabilities ---")
+try:
+    search = SerpAPIWrapper()
+    result = search.run("Current President of France")
+    print(f"✅ Search Result: {result}")
+    
+except Exception as e:
+    print(f"❌ Search Test Failed: {e}")
+
+print("\n--- Phase 1 Complete ---")
