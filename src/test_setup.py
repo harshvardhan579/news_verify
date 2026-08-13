@@ -3,6 +3,10 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage
 from langchain_community.utilities import SerpAPIWrapper
+try:
+    from .safe_errors import safe_error_message
+except ImportError:  # Support the documented `python src/test_setup.py` command.
+    from safe_errors import safe_error_message
 
 # 1. Load environment variables
 load_dotenv()
@@ -45,8 +49,8 @@ try:
     response = chat.invoke([message])
     print(f"✅ AI Response: {response.content}")
 
-except Exception as e:
-    print(f"❌ Vision Test Failed: {e}")
+except Exception as error:
+    print(f"❌ {safe_error_message('Vision test', error)}")
 
 # 3. Test Search Tool (SerpApi)
 print("\n--- Testing Search Capabilities ---")
@@ -55,7 +59,7 @@ try:
     result = search.run("Current President of France")
     print(f"✅ Search Result: {result}")
     
-except Exception as e:
-    print(f"❌ Search Test Failed: {e}")
+except Exception as error:
+    print(f"❌ {safe_error_message('Search test', error)}")
 
 print("\n--- Phase 1 Complete ---")

@@ -1,16 +1,24 @@
 import streamlit as st
 import asyncio
-import os
+import io
 import streamlit_shadcn_ui as ui
-from PIL import Image
+from dotenv import load_dotenv
+from PIL import Image, UnidentifiedImageError
+
+# Loading a local .env is an explicit application action. Library imports and
+# offline tests never read it.
+load_dotenv()
 
 # Import backend
-from src.backend import NewsVerifier
-from src.db import log_verification, get_stats
+from src.backend import NewsVerifier, NewsVerifyError
+from src.db import get_stats, initialize_database, log_verification
+from src.uploads import temporary_upload
+
+initialize_database()
 
 # --- PAGE CONFIGURATION ---
 st.set_page_config(
-    page_title="NewsVerify | Intelligence Agent",
+    page_title="NewsVerify | Evidence Assistant",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="collapsed" # Collapsed for a cleaner look
@@ -69,36 +77,70 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # --- HELPER FUNCTIONS ---
-def save_uploaded_file(uploaded_file):
-    if not os.path.exists("temp"):
-        os.makedirs("temp")
-    file_path = os.path.join("temp", uploaded_file.name)
-    with open(file_path, "wb") as f:
-        f.write(uploaded_file.getbuffer())
-    return file_path
-
-@st.cache_data(show_spinner=False)
-def run_verification(file_path, user_claim):
+def run_verification(file_path, user_claim, enable_reverse_image_search):
     verifier = NewsVerifier()
-    return asyncio.run(verifier.verify(file_path, user_claim))
+    return asyncio.run(
+        verifier.verify(
+            file_path,
+            user_claim,
+            enable_reverse_image_search=enable_reverse_image_search,
+        )
+    )
+
+
+def render_stages(stages):
+    labels = {
+        "configuration": "Configuration",
+        "image_validation": "Image validation",
+        "vision": "Vision analysis",
+        "provenance": "Provenance search",
+        "search_strategy": "Search strategy",
+        "evidence_search": "Evidence search",
+        "verdict": "Assessment",
+        "investigation": "Investigation",
+    }
+    icons = {"succeeded": "✅", "failed": "❌", "skipped": "⏭️", "pending": "◻️"}
+    for stage_name, stage in stages.items():
+        status_name = stage.get("status", "pending")
+        st.write(
+            f"{icons.get(status_name, '◻️')} **{labels.get(stage_name, stage_name)}** — "
+            f"{stage.get('message', 'No status available.')}"
+        )
+
 
 # --- HEADER SECTION ---
+if "session_checks" not in st.session_state:
+    st.session_state.session_checks = 0
+if "session_misleading" not in st.session_state:
+    st.session_state.session_misleading = 0
+
 col1, col2 = st.columns([0.8, 0.2])
 with col1:
     st.title("🛡️ NewsVerify Agent")
-    st.caption("OSINT-Powered Multimodal Fact Checking System v2.0")
+    st.caption("Contextual multimodal verification assistant · Portfolio demonstration")
 
 with col2:
-    # Live Database Stats Badge
     stats = get_stats()
-    ui.metric_card(
-        title="Threats Neutralized", 
-        content=f"{stats['fake_count']}", 
-        description=f"out of {stats['total']} checks", 
-        key="stats_card"
-    )
+    if stats["connected"]:
+        ui.metric_card(
+            title="Likely misleading",
+            content=f"{stats['misleading_count']}",
+            description=f"across {stats['total']} persisted checks",
+            key="stats_card",
+        )
+    else:
+        st.warning("🧪 **Demo mode — database not connected**")
+        st.caption(
+            f"Session only: {st.session_state.session_checks} completed checks · "
+            f"{st.session_state.session_misleading} likely misleading"
+        )
 
 st.divider()
+st.info(
+    "**AI-assisted assessment:** NewsVerify helps investigate context using model analysis and "
+    "search evidence. It is not an authoritative fact-check or a forensic deepfake detector. "
+    "Review the cited evidence and original sources before drawing conclusions."
+)
 
 # --- MAIN WORKSPACE ---
 # We use a 40/60 split for a dashboard feel
@@ -116,78 +158,156 @@ with left_panel:
             placeholder="Paste the caption or tweet text here...",
             height=100
         )
+
+        enable_reverse_image_search = st.checkbox(
+            "Enable reverse-image search (uploads this image to a public temporary host).",
+            value=False,
+        )
+        st.caption(
+            "Privacy warning: when enabled, the image is sent to Telegra.ph and may be publicly accessible. "
+            "Leave this off for private vision and text-search verification."
+        )
         
         # Professional UI Button
         verify_btn = st.button("🚀 Initialize Investigation", type="primary", use_container_width=True)
 
     if uploaded_file:
         st.markdown("#### Preview")
-        image = Image.open(uploaded_file)
-        st.image(image, use_column_width=True, caption="Source Media")
+        try:
+            image = Image.open(io.BytesIO(uploaded_file.getvalue()))
+            image.load()
+            st.image(image, use_container_width=True, caption="Source Media")
+        except (UnidentifiedImageError, OSError, ValueError):
+            st.warning("This file cannot be previewed. Choose a valid, uncorrupted JPG or PNG.")
 
 with right_panel:
-    st.markdown("#### 2. Intelligence Report")
+    st.markdown("#### 2. Assessment Report")
     
     if verify_btn and uploaded_file:
-        file_path = save_uploaded_file(uploaded_file)
-        
-        # Custom Progress UI
-        with st.status("⚙️ Running Neural Investigation...", expanded=True) as status:
-            st.write("Target acquired. Encoding visual data...")
-            st.write("Searching global knowledge base (SerpApi)...")
-            st.write("Running provenance checks (Google Lens)...")
-            st.write("Cross-referencing trusted nodes...")
-            
-            # RUN BACKEND
-            data = run_verification(file_path, user_claim if user_claim else None)
-            result = data['result']
-            
-            # Log to DB
-            verdict_str = "Fake" if result['is_fake'] else "Real"
+        data = None
+        failure_message = None
+        failure_stages = {}
+
+        with st.status("⚙️ Gathering and assessing evidence...", expanded=True) as status:
+            try:
+                # The context manager uses a random server filename and removes it on every path.
+                with temporary_upload(uploaded_file) as file_path:
+                    data = run_verification(
+                        file_path,
+                        user_claim if user_claim else None,
+                        enable_reverse_image_search,
+                    )
+            except NewsVerifyError as error:
+                failure_message = error.public_message
+                failure_stages = error.stages
+            except Exception:
+                failure_message = "The investigation could not be completed safely. Please try again."
+                failure_stages = {
+                    "investigation": {
+                        "status": "failed",
+                        "message": "An unexpected internal failure was handled safely.",
+                    }
+                }
+
+            stages = data.get("stages", {}) if data else failure_stages
+            render_stages(stages)
+            if failure_message:
+                status.update(label="Investigation Failed", state="error", expanded=True)
+            else:
+                status.update(label="Investigation Complete", state="complete", expanded=False)
+
+        if failure_message:
+            st.error(failure_message)
+        elif data:
+            result = data["result"]
+
+            if result["is_fake"] is True:
+                verdict_str = "Likely misleading"
+            elif result["is_fake"] is False:
+                verdict_str = "Likely supported"
+            else:
+                verdict_str = "Inconclusive"
+
+            st.session_state.session_checks += 1
+            if result["is_fake"] is True:
+                st.session_state.session_misleading += 1
             log_verification(
-                claim=data['claim'],
+                claim=data["claim"],
                 verdict=verdict_str,
-                confidence=result['confidence_score'],
-                source_count=len(result['trusted_sources'])
+                confidence=result["confidence_score"],
+                source_count=len(result["trusted_sources"]),
             )
-            
-            status.update(label="Investigation Complete", state="complete", expanded=False)
-        
-        # --- VERDICT CARD ---
-        st.write("") # Spacer
-        
-        if result['is_fake']:
-            ui.badges(badge_list=[("MISINFORMATION DETECTED", "destructive")], class_name="flex gap-2", key="badge_fake")
-            st.error(f"VERDICT: FAKE / MISLEADING ({result['confidence_score']}% Confidence)")
-        else:
-            ui.badges(badge_list=[("VERIFIED AUTHENTIC", "secondary")], class_name="flex gap-2", key="badge_real")
-            st.success(f"VERDICT: LIKELY REAL ({result['confidence_score']}% Confidence)")
 
-        # --- EXPLANATION & SOURCES ---
-        st.markdown(f"""
-        <div class="st-card">
-            <h4 style="margin-top:0;">📝 Executive Summary</h4>
-            <p style="font-size: 16px; line-height: 1.6;">{result['explanation']}</p>
-        </div>
-        """, unsafe_allow_html=True)
-        
-        # Sources as "Cards"
-        st.markdown("#### 🔗 Corroborating Evidence")
-        if result['trusted_sources']:
-            for i, source in enumerate(result['trusted_sources']):
-                st.markdown(f"""
-                <div style="padding: 10px; background-color: #21262D; border-radius: 5px; margin-bottom: 5px; border-left: 3px solid #00DDFF;">
-                    <a href="{source}" target="_blank" style="text-decoration: none; color: #fff; font-weight: 500;">
-                        🔗 Source {i+1}: {source[:60]}...
-                    </a>
-                </div>
-                """, unsafe_allow_html=True)
-        else:
-            st.info("No direct web matches found. Verdict based on visual logic.")
+            st.write("")
+            confidence_label = f"Model confidence: {result['confidence_score']}/100"
+            if result["is_fake"] is True:
+                ui.badges(
+                    badge_list=[("LIKELY MISLEADING", "destructive")],
+                    class_name="flex gap-2",
+                    key="badge_fake",
+                )
+                st.error(f"ASSESSMENT: LIKELY MISLEADING · {confidence_label}")
+            elif result["is_fake"] is False:
+                ui.badges(
+                    badge_list=[("LIKELY SUPPORTED", "secondary")],
+                    class_name="flex gap-2",
+                    key="badge_real",
+                )
+                st.success(f"ASSESSMENT: LIKELY SUPPORTED · {confidence_label}")
+            else:
+                ui.badges(
+                    badge_list=[("INSUFFICIENT EVIDENCE", "outline")],
+                    class_name="flex gap-2",
+                    key="badge_inconclusive",
+                )
+                st.warning(f"ASSESSMENT: INCONCLUSIVE · {confidence_label}")
 
-        # Cleanup
-        if os.path.exists(file_path):
-            os.remove(file_path)
+            st.caption(
+                "Model confidence is a self-reported assessment score, not a scientifically "
+                "calibrated probability of truth."
+            )
+
+            st.markdown("#### 📝 Executive Summary")
+            st.write(result["explanation"])
+
+            if data["stages"]["provenance"]["status"] == "skipped":
+                st.info("Provenance search was skipped. The image was not uploaded publicly.")
+
+            assessment = result.get("evidence_assessment", "no_evidence")
+            evidence_headings = {
+                "strong_corroboration": "🔗 Strong Corroborating Search Evidence",
+                "weak_context": "🔗 Contextual Search Evidence",
+                "contradictory": "🔗 Contradictory or Conflicting Search Evidence",
+                "no_evidence": "🔗 Search Evidence",
+            }
+            st.markdown(f"#### {evidence_headings.get(assessment, '🔗 Search Evidence')}")
+            trusted_sources = result.get("trusted_sources", [])
+            if trusted_sources:
+                for source in trusted_sources:
+                    if not isinstance(source, dict):
+                        continue
+                    st.link_button(
+                        source.get("title") or source.get("domain") or "Search result",
+                        source["url"],
+                        use_container_width=True,
+                    )
+                    quality = (
+                        "configured higher-quality domain"
+                        if source.get("domain_quality") == "configured_high_quality"
+                        else "unrated domain"
+                    )
+                    st.caption(
+                        f"{source.get('domain', 'unknown domain')} · "
+                        f"{source.get('relationship', 'context')} · {quality} · "
+                        f"{source.get('source_type', 'organic')} search evidence"
+                    )
+                    if source.get("snippet"):
+                        st.write(source["snippet"])
+            else:
+                st.info(
+                    "No model-selected search evidence is available for this conclusion. "
+                    "This is explicitly treated as uncertainty, not corroboration."
+                )
 
     elif verify_btn and not uploaded_file:
         ui.alert_dialog(

@@ -117,6 +117,7 @@ celerybeat.pid
 .env.test
 .env.production
 .env.*
+!.env.example
 .venv
 venv/
 ENV/

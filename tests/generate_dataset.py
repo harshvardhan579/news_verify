@@ -85,8 +85,8 @@ def main():
                 "user_claim": captions["wild"],
                 "expected_label": "fake"
             }
-        except Exception as e:
-            print(f"⚠️ Failed to generate for {img_file}: {e}")
+        except Exception:
+            print(f"⚠️ Failed to generate for {img_file}: unexpected service error.")
 
     # Save to file
     with open(OUTPUT_FILE, "w") as f:
